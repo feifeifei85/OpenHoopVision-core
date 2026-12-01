@@ -10,6 +10,9 @@
 
 ## 最新更新
 
+**2026-12-01**
+- **iOS App：**[AI Highlights](https://apps.apple.com/us/app/ai-highlights/id6833740966) 已在 App Store 上架。
+
 **2026-11-02**
 - **[AI Highlights](https://github.com/feifeifei85/OpenHoopVision-AI-Highlights)：** OpenHoopVision 的 iOS 配套应用，可在设备本地分析视频、识别可能的进球瞬间，并支持回顾与导出集锦。
 - **[OpenHoopVision Shooting](https://github.com/feifeifei85/OpenHoopVision-shooting)：** 基于核心视觉流水线的投篮分析工具，可估计投篮动作、输出回顾视频，并生成时序与姿态指标。
