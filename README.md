@@ -11,7 +11,7 @@
 ## Latest Updates
 
 **2026-12-01**
-- **iOS App:** [AI Highlights](https://apps.apple.com/us/app/ai-highlights/id6833740966) is now available on the App Store.
+- **iOS App:** OpenHoopVision: [AI Highlights](https://apps.apple.com/us/app/ai-highlights/id6833740966) is now available on the App Store.
 
 **2026-11-02**
 - **[AI Highlights](https://github.com/feifeifei85/OpenHoopVision-AI-Highlights):** An iOS companion to OpenHoopVision that analyzes videos on-device to flag likely made shots, then lets users review those moments and export their favorite clips.
