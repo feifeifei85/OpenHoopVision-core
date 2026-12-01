@@ -6,17 +6,20 @@
   <a href="./README_zh.md"><img src="https://img.shields.io/badge/README-%E4%B8%AD%E6%96%87-blue?style=flat-square" alt="中文 README" /></a>
 </p>
 
-**TL;DR:** OpenHoopVision brings free AI tools and game data to amateur and youth basketball, making them accessible to practitioners, coaches, and their families. Its extensible framework supports new events, data, and applications. Exported tracking data can power further AI analysis to help teams understand games and improve performance.
+**TL;DR:** OpenHoopVision brings free AI tools and game data to amateur and youth basketball, making them accessible to practitioners, coaches, and their families. Its extensible framework supports more events, richer team and player insights, and structured exports for review and development.
 
 ## Latest Updates
 
+**2026-12-01**
+- **iOS App:** [AI Highlights](https://apps.apple.com/us/app/ai-highlights/id6833740966) is now available on the App Store.
+
 **2026-11-02**
-- **[AI Highlights](https://github.com/feifeifei85/OpenHoopVision-AI-Highlights):** An iOS companion to OpenHoopVision that analyzes videos on-device to flag likely made shots, then lets users review and export highlight clips.
-- **[OpenHoopVision Shooting](https://github.com/feifeifei85/OpenHoopVision-shooting):** A shooting-analysis companion that builds on the core pipeline to estimate shot mechanics and output review videos with timing and pose metrics.
+- **[AI Highlights](https://github.com/feifeifei85/OpenHoopVision-AI-Highlights):** An iOS companion to OpenHoopVision that analyzes videos on-device to flag likely made shots, then lets users review those moments and export their favorite clips.
+- **[OpenHoopVision Shooting](https://github.com/feifeifei85/OpenHoopVision-shooting):** A shooting-analysis companion that builds on the core pipeline to estimate shot mechanics and output review clips and structured metrics.
 
 **2026-10-26**
 - **Upgraded player pose inference:** Replaced full-frame YOLOv8n-Pose with standalone PyTorch RTMPose-S, batching pose estimation on the existing detector's person boxes to avoid redundant full-frame person detection.
-- **More reliable court mapping:** Replaced YOLO26s with a project-trained MobileNetV4-Conv-Small court-keypoint model with visibility scores (896×512; PCK@10 88.17%, PCK@20 94.26%). Short-term keypoint history and camera-motion compensation help maintain mini-map continuity when detections are sparse.
+- **More reliable court mapping:** Replaced YOLO26s with a project-trained MobileNetV4-Conv-Small court-keypoint model with visibility scores (896×512; PCK@10 88.17%, PCK@20 94.26%). Short-term keypoint confidence is now used to preserve stable mapping across brief detector dropouts.
 - **Safer jersey OCR:** Fine-tuned SVTRv2-B uses CTC blank outputs and confidence filtering to reject unreadable crops instead of assigning unreliable numbers.
 
 **2026-10-20**
@@ -37,7 +40,7 @@
 
 ## What Is OpenHoopVision?
 
-OpenHoopVision analyzes a basketball video one frame at a time. It detects players, the ball, and court features; follows players across frames; assigns team labels and global player IDs; and infers ball actions and possession events. The run produces an annotated video and a JSONL file with frame and event records.
+OpenHoopVision analyzes a basketball video one frame at a time. It detects players, the ball, and court features; follows players across frames; assigns team labels and global player IDs; and infers basketball actions and possession events.
 
 ## What Can It Do?
 
@@ -50,7 +53,7 @@ OpenHoopVision analyzes a basketball video one frame at a time. It detects playe
 
 ## How Does It Work?
 
-The video pipeline observes each frame, combines detector and pose results with local tracking, then updates player identity and event state. The renderer and JSONL writer use the same frame context so the visual output and recorded data stay aligned.
+The video pipeline observes each frame, combines detector and pose results with local tracking, then updates player identity and event state. The renderer and JSONL writer use the same frame context to keep visual output and structured exports consistent.
 
 | Stage | Responsibility |
 | --- | --- |
@@ -62,9 +65,9 @@ The video pipeline observes each frame, combines detector and pose results with 
 
 ### Shot Event
 
-OpenHoopVision uses specialized detectors for ball actions and possession changes, then resolves overlaps in a shared timeline. Resolved shot events take priority over overlapping passes. Passes require visible ball-transfer evidence and stable receiver control; when the sender's team is known, it must match the receiver's team.
+OpenHoopVision uses specialized detectors for ball actions and possession changes, then resolves overlaps in a shared timeline. Resolved shot events take priority over overlapping passes. Passes require at least 2 evidence frames and 3 tracked ball positions; rebounds require at least 2 evidence frames and 3 rim-near ball positions.
 
-The shot detector uses ball motion and rim evidence to distinguish shots from dribbles. It reports outcomes as `made`, `miss`, or `unknown`. Made shots use court location for a two- or three-point value when reliable; otherwise, the system applies a labeled two-point fallback.
+The shot detector uses ball motion and rim evidence to distinguish shots from dribbles. It reports outcomes as `made`, `miss`, or `unknown`. Made shots use court location for a two- or three-point score; if court location is unreliable, the scorer falls back to a labeled two-point value.
 
 ## Performance and Model Metrics
 
@@ -75,7 +78,7 @@ The shot detector uses ball motion and rim evidence to distinguish shots from dr
 | End-to-end shot pipeline (`basketball-event-recognition`) | Precision: 85.51%; recall: 83.10%; F1: 84.29%; team attribution accuracy: 84.75% (50/59). |
 | Shot made (with `ball-in-basket`) | Precision: 89.13%; recall: 82.00%; F1: 85.42%. |
 
-All datasets were curated and annotated in-house. Model scores use validation splits. The current end-to-end regression covers 71 shots across 7 videos, including 50 makes, with strict one-to-one matching at temporal IoU 0.5 and a `ball-in-basket` threshold of 0.55. Team attribution accuracy uses the 59 matched shots as its denominator.
+All datasets were curated and annotated in-house. Model scores use validation splits. The current end-to-end regression covers 71 shots across 7 videos, including 50 makes, with strict one-to-one temporal IoU matching to the reference events.
 
 ## Run OpenHoopVision
 
@@ -123,10 +126,10 @@ python main.py --video {your_video}.mp4
 
 ### Output Files
 
-- `--output` writes an annotated H.264 MP4. The default is `../output.mp4` when run from the project directory. Use `--output none` to skip all video rendering and writing while keeping analysis and JSONL output.
+- `--output` writes an annotated H.264 MP4. The default is `../output.mp4` when run from the project directory. Use `--output none` to skip all video rendering and writing while keeping analysis and JSONL export enabled.
 - `--tracks` writes one JSON object per frame. The default is `../tracks.jsonl`.
 
-Each JSONL frame record uses the `basketball_frame_v2` schema and includes the frame number, timestamp, players, holder, ball and rim features, raw detections, and events. The first record also contains the run configuration. Event records use frame intervals and include event-specific fields such as shot result and points, pass receiver, or rebound type.
+Each JSONL frame record uses the `basketball_frame_v2` schema and includes the frame number, timestamp, players, holder, ball and rim features, raw detections, and events. The first record also contains the run configuration and model metadata.
 
 ## Project Structure
 
@@ -143,9 +146,9 @@ Each JSONL frame record uses the `basketball_frame_v2` schema and includes the f
 
 ## Current Scope
 
-The system currently infers shots, dribbles, passes, rebounds, turnovers, and steals. Assists, blocks, and fouls are not supported; unreliable court locations trigger a labeled two-point fallback.
+The system currently infers shots, dribbles, passes, rebounds, turnovers, and steals. Assists, blocks, and fouls are not supported; unreliable court locations trigger a labeled two-point fallback. Shot calls are evidence-based and should be reviewed rather than treated as official statistics.
 
-Known limitations: Occlusion, camera cuts, and low-resolution footage can make ball tracking, player identity, and event results unreliable. Low camera angles that obscure court boundaries can prevent the mini-map from working. The pipeline runs offline on recorded video, can be slow without a capable GPU, and requires model checkpoints to be installed separately.
+Known limitations: Occlusion, camera cuts, and low-resolution footage can make ball tracking, player identity, and event results unreliable. Low camera angles that obscure court boundaries can prevent reliable mini-map projection. Training coverage is also limited, so unfamiliar jerseys, cameras, and court layouts may reduce accuracy.
 
 Next, I'm exploring free tools built on this project, such as automatic video highlights.
 
@@ -167,4 +170,4 @@ Coming soon...
 
 ## License
 
-OpenHoopVision's original code and project-trained model artifacts are licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Third-party models, code, and dependencies remain subject to their respective licenses. The demo GIFs are previews derived from videos found online; the original footage remains subject to its respective copyright and terms.
+OpenHoopVision's original code and project-trained model artifacts are licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Third-party models, code, and dependencies remain under their respective licenses.
